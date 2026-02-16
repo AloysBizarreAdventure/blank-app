@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Score Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #3a5ad9 0%, #ff6ec4 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: background 1s linear;
+        }
+        
+        .container {
+            position: relative;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            padding: 60px 50px;
+            max-width: 520px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            background: #764ba2;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 28px 20px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            text-align: center;
+            display: none;
+        }
+
+        .response-message {
+            margin-top: 18px;
+            font-size: 18px;
+            color: #444;
+        }
+        
+        .result.show {
+            display: block;
+        }
+        
+        .score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .score-label {
+            color: #666;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Discreet floating settings button and panel (outside main box) -->
+    <div id="bgSettingsBtn" style="position:fixed;top:22px;right:28px;z-index:1000;background:#fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.12);width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.2s;">
+        <span style="font-size:20px;color:#3a5ad9;">&#9881;</span>
+    </div>
+    <div id="bgSettingsPanel" style="position:fixed;top:70px;right:28px;z-index:1001;background:#fff;border-radius:10px;box-shadow:0 4px 24px rgba(0,0,0,0.18);padding:18px 22px;display:none;min-width:220px;">
+        <div style="font-size:15px;font-weight:bold;margin-bottom:10px;color:#3a5ad9;">Background Settings</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <input type="color" id="color1" value="#3a5ad9" title="Start Color">
+            <span style="font-size:13px;">to</span>
+            <input type="color" id="color2" value="#ff6ec4" title="End Color">
+        </div>
+        <div style="margin-bottom:4px;">
+            <select id="direction" style="width:100%;">
+                <option value="135">Top Left → Bottom Right</option>
+                <option value="45">Top Right → Bottom Left</option>
+                <option value="90">Left → Right</option>
+                <option value="0">Top → Bottom</option>
+            </select>
+        </div>
+        <button id="closeBgSettings" style="margin-top:8px;width:100%;padding:6px 0;border:none;background:#3a5ad9;color:#fff;border-radius:5px;cursor:pointer;font-size:14px;">Close</button>
+    </div>
+
+    <div class="container">
+        <h1>Quiz Score Calculator</h1>
+        <div class="form-group" style="margin-bottom: 18px;">
+            <label for="mode" style="font-weight:bold;">Calculator Mode:</label>
+            <select id="mode" style="width:100%;padding:10px 8px;font-size:16px;border-radius:5px;border:2px solid #ddd;">
+                <option value="normal">Normal Calculator</option>
+                <option value="scioly">Scioly Test Calculator</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="total">Total Questions:</label>
+            <input type="number" id="total" placeholder="Enter total number of questions" min="1">
+        </div>
+        <div class="form-group">
+            <label for="answered">Questions Answered:</label>
+            <input type="number" id="answered" placeholder="Enter number of questions answered" min="0">
+        </div>
+        <button onclick="calculateScore()">Calculate Score</button>
+        <div class="result" id="result">
+            <div class="score-label">Your Score</div>
+            <div class="score" id="scoreValue">0%</div>
+            <div class="response-message" id="responseMessage" style="display:none;"></div>
+        </div>
+        <div id="playfulError" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(2);z-index:1000;background:#fff;padding:48px 56px 36px 56px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.15);text-align:center;min-width:260px;">
+            <div id="playfulIcon" style="font-size:48px;"><img src="assets/judging_heavy.png" alt="icon" style="max-width:100%;height:auto;" /></div>
+            <div id="playfulErrorMsg" style="font-size:20px;margin:14px 0 0 0;color:#3a5ad9;font-weight:bold;"></div>
+            <button onclick="closePlayfulError()" style="margin-top:18px;padding:7px 22px;border:none;background:#3a5ad9;color:#fff;border-radius:5px;cursor:pointer;font-size:15px;">OK</button>
+        </div>
+    </div>
+    <script>
+        // Floating settings button logic
+        const bgSettingsBtn = document.getElementById('bgSettingsBtn');
+        const bgSettingsPanel = document.getElementById('bgSettingsPanel');
+        const closeBgSettings = document.getElementById('closeBgSettings');
+        bgSettingsBtn.onclick = () => {
+            bgSettingsPanel.style.display = 'block';
+            bgSettingsBtn.style.display = 'none';
+        };
+        closeBgSettings.onclick = () => {
+            bgSettingsPanel.style.display = 'none';
+            bgSettingsBtn.style.display = 'flex';
+        };
+        // Hide panel if click outside
+        document.addEventListener('mousedown', function(e) {
+            if (bgSettingsPanel.style.display === 'block' && !bgSettingsPanel.contains(e.target) && e.target !== bgSettingsBtn) {
+                bgSettingsPanel.style.display = 'none';
+                bgSettingsBtn.style.display = 'flex';
+            }
+        });
+    </script>
+
+    </div>
+    
+    <script>
+        // Animate background color with user-selected colors and direction
+        const body = document.body;
+        const color1Input = document.getElementById('color1');
+        const color2Input = document.getElementById('color2');
+        const directionInput = document.getElementById('direction');
+        function hexToRgb(hex) {
+            hex = hex.replace('#', '');
+            if (hex.length === 3) hex = hex.split('').map(x => x + x).join('');
+            const num = parseInt(hex, 16);
+            return [num >> 16, (num >> 8) & 255, num & 255];
+        }
+        function lerp(a, b, t) {
+            return a + (b - a) * t;
+        }
+        function animateBg() {
+            const c1 = hexToRgb(color1Input.value);
+            const c2 = hexToRgb(color2Input.value);
+            const deg = directionInput.value;
+            const ease = (Math.sin(performance.now() / 4000 * Math.PI * 2) + 1) / 2 * 0.7;
+            const r = Math.round(lerp(c1[0], c2[0], ease));
+            const g = Math.round(lerp(c1[1], c2[1], ease));
+            const b = Math.round(lerp(c1[2], c2[2], ease));
+            const r2 = Math.round(lerp(c2[0], c1[0], ease));
+            const g2 = Math.round(lerp(c2[1], c1[1], ease));
+            const b2 = Math.round(lerp(c2[2], c1[2], ease));
+            body.style.background = `linear-gradient(${deg}deg, rgb(${r},${g},${b}) 0%, rgb(${r2},${g2},${b2}) 100%)`;
+            requestAnimationFrame(animateBg);
+        }
+        color1Input.addEventListener('input', () => {});
+        color2Input.addEventListener('input', () => {});
+        directionInput.addEventListener('change', () => {});
+        animateBg();
+        function calculateScore() {
+            const total = parseInt(document.getElementById('total').value);
+            const answered = parseInt(document.getElementById('answered').value);
+            const mode = document.getElementById('mode').value;
+            const responseDiv = document.getElementById('responseMessage');
+            const playfulError = document.getElementById('playfulError');
+            const playfulErrorMsg = document.getElementById('playfulErrorMsg');
+            const playfulMessages = [
+                "Nice try",
+                "You aren't supposed to do that",
+                "Come on..",
+                "Are you sure you typed the numbers right?"
+            ];
+            let lastIndex = -1;
+            
+            // explosion occurs only when percent is requested (i.e. on calculate button)
+            if (isNaN(total) || total <= 0) {
+                showExplosion();
+                return;
+            }
+            
+            if (isNaN(answered) || answered < 0) {
+                showExplosion();
+                return;
+            }
+            if (answered > total) {
+                // Show playful error popup
+                let idx;
+                do {
+                    idx = Math.floor(Math.random() * playfulMessages.length);
+                } while(idx === lastIndex && playfulMessages.length > 1);
+                lastIndex = idx;
+                const msg = playfulMessages[idx];
+                playfulErrorMsg.textContent = msg;
+                playfulError.style.display = 'block';
+                return;
+            }
+            
+            const percent = ((answered / total) * 100).toFixed(2);
+            document.getElementById('scoreValue').textContent = percent + '%';
+            document.getElementById('result').classList.add('show');
+
+            // Show/hide response message based on mode and total
+            if (mode === 'scioly' && total >= 50) {
+                let message = `You answered ${answered} out of ${total} questions right.`;
+                const percentNum = parseFloat(percent);
+                if (percentNum < 80) {
+                    message += ' Needs work, not medalworthy yet.';
+                } else if (percentNum < 90) {
+                    message += ' This could earn a medal, there is still room for improvement.';
+                } else {
+                    message += ' You will likely place, keep practicing!';
+                }
+                responseDiv.textContent = message;
+                responseDiv.style.display = '';
+            } else {
+                responseDiv.textContent = '';
+                responseDiv.style.display = 'none';
+            }
+        }
+
+        function closePlayfulError() {
+            document.getElementById('playfulError').style.display = 'none';
+        }
+        
+        document.getElementById('total').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') calculateScore();
+        });
+        
+        document.getElementById('answered').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') calculateScore();
+        });
+        function showExplosion() {
+            const ex = document.getElementById('explosion');
+            ex.style.display = 'flex';
+            // overlay stays until user refreshes the page
+        }
+    </script>
+</body>
+</html>
